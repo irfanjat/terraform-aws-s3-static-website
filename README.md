@@ -1,155 +1,93 @@
-# 🌐 Static Website on AWS S3 using Terraform
+# terraform-aws-s3-static-website
 
-> Deploy a static website on AWS S3 fully automated with Terraform (Infrastructure as Code)
+Terraform configuration that provisions an AWS S3 bucket configured for static website hosting and uploads a simple `index.html` + `style.css`.
 
----
+## Overview
 
-## 📌 Overview
+- **Status:** Terraform code + static site assets; no live endpoint is hardcoded.
+- **What it creates:** S3 bucket (randomized suffix), public-access-block settings, a public-read bucket policy, website configuration, and two S3 objects (`index.html`, `style.css`).
+- **Default region:** `eu-north-1` (configurable).
 
-This project demonstrates how to deploy a **static website on AWS S3** using **Terraform**. The website is built with simple **HTML & CSS** and hosted using **AWS S3 Static Website Hosting** — the entire infrastructure is provisioned and managed through Terraform, eliminating any manual setup.
+## Architecture
 
----
-
-## 🛠️ Tech Stack 
-
-| Technology | Purpose |
-|---|---|
-| **AWS S3** | Static website hosting |
-| **Terraform** | Infrastructure as Code (IaC) |
-| **HTML & CSS** | Frontend |
-| **IAM & S3 Bucket Policy** | Public access control |
-
----
-
-## 📁 Project Structure
-
-```
-proj-Static-Website/
-│
-├── index.html          # Main webpage
-├── style.css           # Stylesheet
-├── main.tf             # Core Terraform configuration
-├── variables.tf        # Input variables
-├── outputs.tf          # Output values (e.g., website URL)
-├── .gitignore          # Files to ignore in version control
-└── README.md           # Project documentation
+```mermaid
+flowchart LR
+  User((Browser)) -->|HTTP| Website[S3 static website endpoint]
+  subgraph AWS[AWS account / region]
+    TF[Terraform] -->|creates| Bucket[S3 bucket\nrandom suffix]
+    TF -->|uploads| Index[index.html\ntext/html]
+    TF -->|uploads| CSS[style.css\ntext/css]
+    TF -->|configures| Policy[Public read bucket policy\nGetObject]
+    Bucket --- Website
+    Index --- Bucket
+    CSS --- Bucket
+    Policy --- Bucket
+  end
 ```
 
----
+## Tech stack
 
-## ⚙️ How It Works
+- Terraform `>= 1.5.0`, AWS provider `~> 5.92`, Random provider `3.6.2`
+- AWS S3 (bucket, website configuration, public access/policy, objects)
+- Static frontend: HTML/CSS
 
+## Repository structure
+
+```text
+.
+├── main.tf                  # S3 bucket, policy, website config, object uploads
+├── variables.tf             # aws_region, bucket_prefix
+├── outputs.tf               # website_endpoint
+├── terraform.tfvars.example # Example variable values
+├── index.html               # Site homepage
+├── style.css                # Site styles
+└── .gitignore
 ```
-Terraform → S3 Bucket Created → Static Hosting Enabled → Bucket Policy Applied → Files Uploaded → Website Live
-```
 
-1. **Terraform** provisions an S3 bucket on AWS
-2. **Static website hosting** is enabled on the bucket
-3. **Public read access** is configured using an S3 bucket policy
-4. **HTML & CSS files** are uploaded with the correct `Content-Type` metadata
-5. **Website** becomes accessible via the S3 static website endpoint
+## Prerequisites
 
----
+- Terraform >= 1.5.0
+- AWS CLI configured (`aws configure`) with permissions to create S3 buckets/policies/objects
 
-## 🚀 How to Deploy
-
-### Prerequisites
-
-- [ ] AWS CLI installed and configured (`aws configure`)
-- [ ] Terraform installed (`terraform -v`)
-- [ ] AWS account with S3 permissions
-
-### Steps
-
-**1. Clone the Repository**
+## Deploy / run
 
 ```bash
-git clone https://github.com/irfanjat/terraform-aws-s3-static-website.git
-cd proj-Static-Website
-```
-
-**2. Initialize Terraform**
-
-```bash
+cp terraform.tfvars.example terraform.tfvars   # optional: adjust region/prefix
 terraform init
-```
-
-**3. Validate Configuration**
-
-```bash
+terraform fmt -check
 terraform validate
-```
-
-**4. Preview the Plan**
-
-```bash
 terraform plan
-```
-
-**5. Deploy the Infrastructure**
-
-```bash
 terraform apply
 ```
 
-> Type `yes` when prompted to confirm.
+After apply, Terraform prints the website endpoint:
 
-**6. Access Your Website**
-
-After apply completes, Terraform will output the S3 website endpoint:
-
-```
-website_url = "http://<your-bucket-name>.s3-website-<region>.amazonaws.com"
+```bash
+terraform output website_endpoint
+# open http://$(terraform output -raw website_endpoint)
 ```
 
-Open that URL in your browser — your site is live! 🎉
+## Inputs and outputs
 
----
+Inputs (`variables.tf`): `aws_region` (default `eu-north-1`), `bucket_prefix` (default `mywebapp-bucket`).
 
-## 🧹 Tear Down
+Output: `website_endpoint` — the S3 static website endpoint.
 
-To destroy all resources and avoid AWS charges:
+## Verification / testing
+
+- Static checks: `terraform fmt -check` and `terraform validate`.
+- Runtime check after apply: open the `website_endpoint` URL in a browser / `curl` it and confirm the HTML loads.
+- No automated tests are included.
+
+## Notes / limitations
+
+- **Public access:** the configuration disables S3 public-access blocks and attaches a public `s3:GetObject` policy so the site is reachable. This is intentional for a static website demo; do not use this pattern for private data.
+- **Cost/cleanup:** S3 storage/requests may incur small charges; run `terraform destroy` to remove resources. The bucket must be empty before destroy (Terraform-managed objects are removed as part of destroy).
+- **No HTTPS/custom domain/CDN** is configured; S3 website endpoints are HTTP only.
+- **State:** do not commit `terraform.tfstate`, `.terraform/`, or `terraform.tfvars`.
+
+## Cleanup
 
 ```bash
 terraform destroy
 ```
-
----
-
-## 🧠 Key Learnings
-
-- Automating cloud infrastructure provisioning using Terraform
-- Debugging S3 static website issues related to `Content-Type` & metadata
-- Understanding the difference between **S3 object URLs** and **S3 website endpoints**
-- Writing clean, reusable Infrastructure as Code configurations
-- Configuring **IAM bucket policies** for controlled public access
-
----
-
-## 🌐 Live Demo
-
-| Item | Value |
-|------|-------|
-| Website URL | `http://<bucket-name>.s3-website-<region>.amazonaws.com` |
-| Hosting | AWS S3 Static Website Hosting |
-| Provisioned via | Terraform |
-
----
-
-## 🤝 Contributing
-
-1. Fork this repository
-2. Create your feature branch (`git checkout -b feature/my-feature`)
-3. Commit your changes (`git commit -m 'Add my feature'`)
-4. Push to the branch (`git push origin feature/my-feature`)
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
-
----
-
-<p align="center">Made with ❤️ by <a href="https://github.com/irfanjat">irfanjat</a></p>

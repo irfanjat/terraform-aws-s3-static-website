@@ -3,9 +3,13 @@
 *.tfstate
 *.tfstate.*
 .terraform.lock.hcl
+terraform.tfvars
+*.auto.tfvars
+*.tfplan
 
 # Crash logs
 crash.log
+crash.*.log
 
 # OS files
 .DS_Store
